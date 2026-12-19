@@ -1,0 +1,40 @@
+{
+ "format": "elevexapps",
+ "seed": 7,
+ "accent": "#7FB08A",
+ "bg": "#0b1424",
+ "url": "spa.elevex.digital",
+ "icon_file": "assets/apps/spaflow.webp",
+ "voice": "bm_daniel",
+ "music": "calm",
+ "intro": {
+  "headline": "Chasing therapists for *their hours*?|Not any more.",
+  "kicker": "ELEVEX APPS",
+  "app": "SpaFlow by ELEVEX",
+  "say": "Run a spa? Here is staff scheduling that works on your phone."
+ },
+ "scenes": [
+  {
+   "headline": "Therapists send *their week*",
+   "images": ["assets/apps/spaflow/t1.jpg", "assets/apps/spaflow/t3.jpg"],
+   "say": "Each therapist sets her week and confirms it in seconds. No more messages and paper lists."
+  },
+  {
+   "headline": "Guests book *free times only*",
+   "images": ["assets/apps/spaflow/g1.jpg", "assets/apps/spaflow/g3.jpg", "assets/apps/spaflow/g5.jpg"],
+   "say": "Guests pick a treatment, a therapist and a time that is really free. So no double bookings."
+  },
+  {
+   "headline": "Your week, *one calendar*",
+   "images": ["assets/apps/spaflow/m1.jpg", "assets/apps/spaflow/m3.jpg"],
+   "say": "You see the whole team and every booking in one calendar, on phone, tablet or computer."
+  }
+ ],
+ "outro": {
+  "name": "SpaFlow by ELEVEX",
+  "line": "Try the live demo with a sample spa",
+  "url": "spa.elevex.digital",
+  "say": "Try the live demo at spa dot elevex dot digital.",
+  "caption": "Try the live demo at spa.elevex.digital."
+ }
+}

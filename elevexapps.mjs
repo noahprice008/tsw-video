@@ -79,6 +79,25 @@ export async function renderElevexApps(spec, { workDir, outFile, log = () => {} 
     if (spec.icon_file) { const f = path.join(HERE, spec.icon_file); const ext = path.extname(f).slice(1).replace("jpg", "jpeg"); try { icon = `data:image/${ext};base64,` + (await fs.readFile(f)).toString("base64"); } catch (e) { warnings.push("icon file: " + e.message); } }
     if (!icon) icon = await fetchIcon(browser, spec.icon_from || parts.find((p) => p.kind === "scene")?.spec.url);
 
+    // A scene can show finished screens instead of a live capture: { image:"assets/apps/spaflow/g1.jpg" } or
+    // { images:[...] } (shown one after another, evenly, each with a slow push-in). Screens are 540x1170-ratio stills.
+    const stillScene = async (p, i) => {
+      const list = (p.spec.images || [p.spec.image]).map((f) => path.join(HERE, f));
+      for (const f of list) await fs.access(f);
+      const per = p.len / list.length, W = SCREEN.w * 2, H = SCREEN.h * 2, nfr = Math.max(2, Math.round(per * FPS));
+      const segs = [];
+      for (let k = 0; k < list.length; k++) {
+        const seg = path.join(workDir, `still${i}_${k}.mp4`);
+        await run("ffmpeg", ["-loglevel", "error", "-y", "-i", list[k], "-vf", `scale=${W * 2}:${H * 2}:force_original_aspect_ratio=increase,crop=${W * 2}:${H * 2},zoompan=z='1.0+0.0006*on':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${nfr}:s=${W}x${H}:fps=${FPS},format=yuv420p`,
+          "-frames:v", String(nfr), "-c:v", "libx264", "-preset", PRESET, "-crf", CRF, "-pix_fmt", "yuv420p", "-r", String(FPS), seg]);
+        segs.push(seg);
+      }
+      const out = path.join(workDir, `cap${i}.mp4`);
+      await fs.writeFile(path.join(workDir, `still${i}.txt`), segs.map((f) => `file '${f}'\n`).join(""));
+      await run("ffmpeg", ["-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", path.join(workDir, `still${i}.txt`), "-c", "copy", out]);
+      return out;
+    };
+
     // ---- 4. capture every app scene from the live app -----------------------------------------
     for (let i = 0; i < parts.length; i++) {
       const p = parts[i];
@@ -89,7 +108,8 @@ export async function renderElevexApps(spec, { workDir, outFile, log = () => {} 
           const out = path.join(workDir, `cap${i}.mp4`);
           await run("ffmpeg", ["-loglevel", "error", "-y", "-loop", "1", "-framerate", String(FPS), "-i", process.env.STUB_CAPTURE, "-vf", `scale=${SCREEN.w * 2}:${SCREEN.h * 2}:force_original_aspect_ratio=increase,crop=${SCREEN.w * 2}:${SCREEN.h * 2}`, "-t", String(p.len), "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", out]);
           p.cap = out;
-        } else p.cap = await captureScene(browser, sc, workDir, i, warnings, log);
+        } else if (p.spec.image || p.spec.images) p.cap = await stillScene(p, i);
+        else p.cap = await captureScene(browser, sc, workDir, i, warnings, log);
       } catch (e) { warnings.push(`scene ${i + 1} failed: ${e.message}`); p.cap = null; }
     }
     if (parts.filter((p) => p.kind === "scene").every((p) => !p.cap)) throw new Error("no scene could be captured: " + warnings.join(" | "));
